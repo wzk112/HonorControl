@@ -11,12 +11,19 @@ public sealed partial class MainWindow
 
     private void UpdateGpu(JsonElement value, bool loadConfig = false)
     {
-        GpuStateText.Text = L.T("当前独显 · ") + (value.Number("StateCode") switch
+        string state = L.T("当前独显 · ") + (value.Number("StateCode") switch
         {
             0 => L.T("已关闭"), 1 => L.T("空闲"), 2 => L.T("正在关闭"), 3 => L.T("正在启动"), 4 => L.T("正在使用"), _ => L.T("等待读取")
         });
+        GpuStateText.Text = state;
+        HomeGpuStateText.Text = state;
         string error = value.Text("Error", "");
         GpuPolicyStatus.Text = error.Length > 0 ? error : value.Text("Note", "");
+        HomeGpuNote.Text = GpuPolicyStatus.Text;
+        string mode = value.Text("Mode", "disabled");
+        HomeGpuDualButton.IsChecked = mode == "dual";
+        HomeGpuIntegratedButton.IsChecked = mode == "integrated";
+        HomeGpuAutoButton.IsChecked = mode == "auto";
         if (value.TryGetProperty("Status", out var status) && status.TryGetProperty("ActiveOutputAdapters", out var outputs))
         {
             var names = outputs.EnumerateArray().Select(path => path.GetString() ?? "").Select(path =>
@@ -39,6 +46,12 @@ public sealed partial class MainWindow
             try { UpdateGpu(await _backend.ConfigureGpuAsync(mode), true); }
             catch { UpdateGpu(await _backend.GpuStatusAsync(), true); throw; }
         }, L.T("显卡策略已保存。"));
+    }
+
+    private async Task RefreshGpuAsync()
+    {
+        try { UpdateGpu(await _backend.GpuStatusAsync(), true); }
+        catch (Exception ex) { GpuPolicyStatus.Text = Friendly(ex); }
     }
 
     private async void ForceIntegratedGpu_Click(object sender, RoutedEventArgs e)

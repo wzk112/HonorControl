@@ -9,7 +9,8 @@
     </Grid>
     <NavigationView x:Name="Navigation" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="202" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False" SelectionChanged="Navigation_SelectionChanged" IsPaneOpen="True">
       <NavigationView.MenuItems>
-        <NavigationViewItem x:Uid="Text001" Content="性能与散热" Tag="performance" IsSelected="True"><NavigationViewItem.Icon><FontIcon Glyph="&#xE945;"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem x:Uid="Text215" Content="主页" Tag="home" IsSelected="True"><NavigationViewItem.Icon><SymbolIcon Symbol="Home"/></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem x:Uid="Text001" Content="性能与散热" Tag="performance"><NavigationViewItem.Icon><FontIcon Glyph="&#xE945;"/></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem x:Uid="Text002" Content="显示与色彩" Tag="display"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;"/></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem x:Uid="Text003" Content="音频" Tag="audio"><NavigationViewItem.Icon><SymbolIcon Symbol="Volume"/></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem x:Uid="Text004" Content="网络加速" Tag="network"><NavigationViewItem.Icon><FontIcon Glyph="&#xE968;"/></NavigationViewItem.Icon></NavigationViewItem>
@@ -18,21 +19,143 @@
         <NavigationViewItem x:Uid="Text006" Content="关于" Tag="about"><NavigationViewItem.Icon><SymbolIcon Symbol="Help"/></NavigationViewItem.Icon></NavigationViewItem>
       </NavigationView.MenuItems>
       <NavigationView.PaneFooter>
-        <StackPanel Margin="20,0,16,22" Spacing="7"><TextBlock Text="MAGICBOOK PRO 16" FontSize="10" CharacterSpacing="110" Foreground="{ThemeResource MutedBrush}"/><TextBlock Text="DRA-XX · BIOS 1.13" FontSize="12"/></StackPanel>
+        <StackPanel Margin="20,0,16,22" Spacing="7"><TextBlock Text="MAGICBOOK PRO 16" FontSize="10" CharacterSpacing="110" Foreground="{ThemeResource MutedBrush}"/><TextBlock x:Name="DeviceBadgeText" Text="DRA-XX · BIOS 1.13" FontSize="12"/></StackPanel>
       </NavigationView.PaneFooter>
       <Grid Margin="30,18,30,22">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Grid Margin="0,0,0,22">
-          <StackPanel Spacing="7"><TextBlock x:Uid="Text007" x:Name="PageHeading" Text="性能与散热" FontSize="30" FontWeight="SemiBold"/></StackPanel>
+          <StackPanel Spacing="7"><TextBlock x:Uid="Text240" x:Name="PageHeading" Text="主页" FontSize="30" FontWeight="SemiBold"/></StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
             <ProgressRing x:Name="BusyRing" Width="20" Height="20" IsActive="False" Visibility="Collapsed"/>
             <Button x:Name="ConnectButton" Click="Connect_Click" Padding="16,10"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE83D;" FontSize="15"/><TextBlock x:Uid="Text008" x:Name="ConnectLabel" Text="启用硬件控制"/></StackPanel></Button>
           </StackPanel>
         </Grid>
-        <InfoBar x:Name="Notice" Grid.Row="1" IsOpen="False" IsClosable="True" Margin="0,0,0,18"/>
+        <Grid x:Name="NoticeHost" Grid.Row="1" Margin="0,0,0,18"><InfoBar x:Name="Notice" IsOpen="False" IsClosable="True"/></Grid>
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <Grid Padding="0,0,4,4">
-            <StackPanel x:Name="PerformancePage" Spacing="22">
+            <StackPanel x:Name="HomePage" Spacing="22">
+              <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                  <TextBlock x:Uid="Text239" Text="实时状态" Style="{StaticResource SectionLabel}"/>
+                  <TextBlock x:Uid="Text241" Text="性能、风扇、显卡与充电集中显示。" Style="{StaticResource CaptionLabel}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button x:Uid="Text217" x:Name="ResetHomeLayoutButton" Content="恢复默认排版" Click="ResetHomeLayout_Click" Visibility="Collapsed"/>
+                  <ToggleButton x:Uid="Text216" x:Name="EditHomeToggle" Content="编辑排版" Click="EditHome_Toggled"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock x:Uid="Text236" x:Name="HomeEditHint" Text="用 ↑ ↓ 调整卡片顺序；取消勾选可隐藏卡片，设置会自动保存。" Style="{StaticResource CaptionLabel}" Visibility="Collapsed"/>
+              <StackPanel x:Name="HomeCards" Spacing="22">
+                <Border x:Name="HomePerformanceCard" Style="{StaticResource CardStyle}">
+                  <StackPanel Spacing="16">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel Spacing="6">
+                        <TextBlock x:Uid="Text219" Text="当前性能模式" Style="{StaticResource SectionLabel}"/>
+                        <TextBlock x:Name="HomeModeText" Text="—" FontSize="40" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="HomeModeFootnote" Text="—" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                      <StackPanel x:Name="HomePerformanceEditBar" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Visibility="Collapsed">
+                        <Button Tag="performance" Click="HomeCardUp_Click" Content="↑" Padding="10,4"/>
+                        <Button Tag="performance" Click="HomeCardDown_Click" Content="↓" Padding="10,4"/>
+                        <CheckBox x:Uid="Text218" x:Name="HomePerformanceVisible" Tag="performance" Content="显示" IsChecked="True" Click="HomeCardVisible_Click" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Grid>
+                    <Grid ColumnSpacing="10">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <ToggleButton x:Uid="Text237" x:Name="HomeSmartButton" Tag="firmware-smart" Click="Mode_Click" Style="{StaticResource SelectionToggleStyle}" Content="智能" MinHeight="46" HorizontalAlignment="Stretch" FontSize="15"/>
+                      <ToggleButton x:Uid="Text238" x:Name="HomePerformanceButton" Grid.Column="1" Tag="firmware-performance" Click="Mode_Click" Style="{StaticResource SelectionToggleStyle}" Content="高能" MinHeight="46" HorizontalAlignment="Stretch" FontSize="15"/>
+                      <ToggleButton x:Name="HomeHunterButton" Grid.Column="2" Tag="firmware-hunter" Click="Mode_Click" Style="{StaticResource SelectionToggleStyle}" Content="HUNTER" MinHeight="46" HorizontalAlignment="Stretch" FontSize="15"/>
+                    </Grid>
+                    <TextBlock x:Uid="Text220" Text="高能需要插电且电量至少 20%；HUNTER 需要圆口电源或至少 135 W PD。" Style="{StaticResource CaptionLabel}"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="HomeFanCard" Style="{StaticResource CardStyle}">
+                  <StackPanel Spacing="16">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel Spacing="4">
+                        <TextBlock x:Uid="Text221" Text="风扇与温度" Style="{StaticResource SectionLabel}"/>
+                        <TextBlock x:Uid="Text222" Text="每 2 秒从固件读取实际转速与目标值。" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                      <StackPanel x:Name="HomeFanEditBar" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Visibility="Collapsed">
+                        <Button Tag="fan" Click="HomeCardUp_Click" Content="↑" Padding="10,4"/>
+                        <Button Tag="fan" Click="HomeCardDown_Click" Content="↓" Padding="10,4"/>
+                        <CheckBox x:Uid="Text242" x:Name="HomeFanVisible" Tag="fan" Content="显示" IsChecked="True" Click="HomeCardVisible_Click" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Grid>
+                    <Grid ColumnSpacing="26">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <StackPanel Spacing="6">
+                        <TextBlock x:Uid="Text223" Text="CPU 温度" Style="{StaticResource CaptionLabel}"/>
+                        <TextBlock x:Name="HomeCpuTemperature" Text="— °C" FontSize="32" FontWeight="SemiBold"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock x:Uid="Text224" Text="风扇 1" Style="{StaticResource CaptionLabel}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="7"><TextBlock x:Name="HomeFan0Rpm" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="RPM" Foreground="{ThemeResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,5"/></StackPanel>
+                        <TextBlock x:Name="HomeFan0Target" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock x:Uid="Text225" Text="风扇 2" Style="{StaticResource CaptionLabel}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="7"><TextBlock x:Name="HomeFan1Rpm" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="RPM" Foreground="{ThemeResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,5"/></StackPanel>
+                        <TextBlock x:Name="HomeFan1Target" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="HomeGpuCard" Style="{StaticResource CardStyle}">
+                  <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel Spacing="4">
+                        <TextBlock x:Uid="Text226" Text="显卡模式" Style="{StaticResource SectionLabel}"/>
+                        <TextBlock x:Name="HomeGpuNote" Text="" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                        <Button x:Uid="Text245" x:Name="HomeForceIntegratedButton" Content="强制切换为集成显卡" Click="ForceIntegratedGpu_Click" IsEnabled="False"/>
+                        <StackPanel x:Name="HomeGpuEditBar" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                          <Button Tag="gpu" Click="HomeCardUp_Click" Content="↑" Padding="10,4"/>
+                          <Button Tag="gpu" Click="HomeCardDown_Click" Content="↓" Padding="10,4"/>
+                          <CheckBox x:Uid="Text243" x:Name="HomeGpuVisible" Tag="gpu" Content="显示" IsChecked="True" Click="HomeCardVisible_Click" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="HomeGpuStateText" Text="—" FontSize="30" FontWeight="SemiBold"/>
+                    <Grid ColumnSpacing="8">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <ToggleButton x:Uid="Text228" x:Name="HomeGpuDualButton" Tag="dual" Click="HomeGpu_Click" Content="双显卡" Style="{StaticResource SelectionToggleStyle}" HorizontalAlignment="Stretch"/>
+                      <ToggleButton x:Uid="Text229" x:Name="HomeGpuIntegratedButton" Grid.Column="1" Tag="integrated" Click="HomeGpu_Click" Content="集成显卡" Style="{StaticResource SelectionToggleStyle}" HorizontalAlignment="Stretch"/>
+                      <ToggleButton x:Uid="Text230" x:Name="HomeGpuAutoButton" Grid.Column="2" Tag="auto" Click="HomeGpu_Click" Content="随供电自动切换" Style="{StaticResource SelectionToggleStyle}" HorizontalAlignment="Stretch"/>
+                    </Grid>
+                    <TextBlock x:Uid="Text227" Text="集成显卡会等待独显空闲后关闭；正在使用独显的任务不会被中断。" Style="{StaticResource CaptionLabel}"/>
+                  </StackPanel>
+                </Border>
+                <Border x:Name="HomeChargeCard" Style="{StaticResource CardStyle}">
+                  <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel Spacing="4">
+                        <TextBlock x:Uid="Text231" Text="电池充电保护" Style="{StaticResource SectionLabel}"/>
+                        <TextBlock x:Name="HomeChargeStatus" Text="—" Style="{StaticResource CaptionLabel}"/>
+                      </StackPanel>
+                      <StackPanel x:Name="HomeChargeEditBar" Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Visibility="Collapsed">
+                        <Button Tag="charge" Click="HomeCardUp_Click" Content="↑" Padding="10,4"/>
+                        <Button Tag="charge" Click="HomeCardDown_Click" Content="↓" Padding="10,4"/>
+                        <CheckBox x:Uid="Text244" x:Name="HomeChargeVisible" Tag="charge" Content="显示" IsChecked="True" Click="HomeCardVisible_Click" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ToggleButton x:Uid="Text233" x:Name="HomeChargeHome" Tag="charge-home" Click="Charge_Click" Content="家用 · 40–70%" Style="{StaticResource SelectionToggleStyle}"/>
+                      <ToggleButton x:Uid="Text234" x:Name="HomeChargeOffice" Tag="charge-office" Click="Charge_Click" Content="办公 · 70–90%" Style="{StaticResource SelectionToggleStyle}"/>
+                      <ToggleButton x:Uid="Text235" x:Name="HomeChargeTravel" Tag="charge-travel" Click="Charge_Click" Content="差旅 · 95–100%" Style="{StaticResource SelectionToggleStyle}"/>
+                    </StackPanel>
+                    <TextBlock x:Uid="Text232" Text="达到停止阈值后不会强制放电。" Style="{StaticResource CaptionLabel}"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="PerformancePage" Visibility="Collapsed" Spacing="22">
               <Grid ColumnSpacing="14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource CardStyle}" Padding="20"><StackPanel Spacing="10"><TextBlock x:Uid="Text009" Text="当前性能模式" Style="{StaticResource CaptionLabel}"/><TextBlock x:Uid="Text010" x:Name="CurrentModeText" Text="等待连接" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Uid="Text011" x:Name="ModeFootnote" Text="首次操作授权一次，之后直接切换" Style="{StaticResource CaptionLabel}"/></StackPanel></Border>
                 <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="20"><StackPanel Spacing="10"><TextBlock x:Uid="Text012" Text="CPU 温度" Style="{StaticResource CaptionLabel}"/><TextBlock x:Name="CpuTemperature" Text="— °C" FontSize="28" FontWeight="SemiBold"/><TextBlock x:Uid="Text013" Text="固件实时读数" Style="{StaticResource CaptionLabel}"/></StackPanel></Border>
@@ -98,7 +221,7 @@
                 <ComboBox x:Uid="Text060" x:Name="GpuModePicker" Header="显卡电源策略" SelectedIndex="0" SelectionChanged="GpuMode_Changed" MinWidth="260">
                   <ComboBoxItem x:Uid="Text061" Content="关闭自动控制"/><ComboBoxItem x:Uid="Text062" Content="随供电自动切换"/><ComboBoxItem x:Uid="Text063" Content="双显卡"/><ComboBoxItem x:Uid="Text064" Content="集成显卡"/>
                 </ComboBox>
-                <TextBlock x:Uid="Text065" Text="自动模式插电使用双显卡，电池供电时等待独显空闲 30 秒再关闭。HUNTER 使用双显卡。" Style="{StaticResource CaptionLabel}"/>
+                <TextBlock x:Uid="Text065" Text="切换到智能模式时自动选择集成显卡，切换到 HUNTER 时自动选择双显卡；切换到高能模式不改变显卡模式。自动模式插电使用双显卡，电池供电时等待独显空闲 10 秒再关闭。" Style="{StaticResource CaptionLabel}"/>
                 <TextBlock x:Name="GpuPolicyStatus" Style="{StaticResource CaptionLabel}"/>
                 <Button x:Uid="Text066" x:Name="ForceIntegratedGpuButton" Content="强制切换为集成显卡" Click="ForceIntegratedGpu_Click" IsEnabled="False"/>
                 <TextBlock x:Uid="Text067" Text="在 NVIDIA 控制面板的「管理显示模式」选择自动、Optimus 或 NVIDIA GPU。独显直连用于本机内屏。" Style="{StaticResource CaptionLabel}"/>
@@ -110,11 +233,14 @@
                 <StackPanel Spacing="12"><Border Background="{ThemeResource AccentSoftBrush}" CornerRadius="6" Padding="10,6" HorizontalAlignment="Left"><TextBlock x:Uid="Text069" x:Name="DisplayModeSummary" Text="正在读取当前色彩…" Foreground="{ThemeResource AccentTextBrush}" FontSize="13"/></Border></StackPanel>
                 
               </Grid></Border>
-              <Grid ColumnSpacing="14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <ToggleButton x:Name="SrgbButton" Tag="srgb" Click="Color_Click" Style="{StaticResource ModeStyle}"><StackPanel Spacing="13"><Grid><TextBlock Text="sRGB" FontSize="26" FontWeight="SemiBold"/><TextBlock x:Uid="Text070" x:Name="SrgbSelected" Text="✓ 已选择" Visibility="Collapsed" Foreground="{ThemeResource AccentTextBrush}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid><TextBlock x:Uid="Text071" Text="加载出厂 sRGB LUT，关联 sRGB ICC。" Style="{StaticResource CaptionLabel}"/></StackPanel></ToggleButton>
-                <ToggleButton x:Name="P3Button" Grid.Column="1" Tag="p3" Click="Color_Click" Style="{StaticResource ModeStyle}"><StackPanel Spacing="13"><Grid><TextBlock Text="P3" FontSize="26" FontWeight="SemiBold"/><TextBlock x:Uid="Text072" x:Name="P3Selected" Text="✓ 已选择" Visibility="Collapsed" Foreground="{ThemeResource AccentTextBrush}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid><TextBlock x:Uid="Text073" Text="加载出厂 P3 LUT，关联 P3 ICC。" Style="{StaticResource CaptionLabel}"/></StackPanel></ToggleButton>
-                <ToggleButton x:Name="NativeButton" Grid.Column="2" Tag="native" Click="Color_Click" Style="{StaticResource ModeStyle}"><StackPanel Spacing="13"><Grid><TextBlock x:Uid="Text074" Text="原生" FontSize="26" FontWeight="SemiBold"/><TextBlock x:Uid="Text075" x:Name="NativeSelected" Text="✓ 已选择" Visibility="Collapsed" Foreground="{ThemeResource AccentTextBrush}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid><TextBlock x:Uid="Text076" Text="使用原生色域，关联原生 ICC。" Style="{StaticResource CaptionLabel}"/></StackPanel></ToggleButton>
-              </Grid>
+              <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                  <TextBlock x:Uid="Text246" Text="色彩模式" Style="{StaticResource SectionLabel}"/>
+                  <TextBlock x:Uid="Text247" Text="切换内屏的硬件 3D LUT 与 Windows ICC 关联。列表由内置的原厂校准提供。" Style="{StaticResource CaptionLabel}"/>
+                  <ComboBox x:Uid="Text248" x:Name="ColorModePicker" Header="色彩模式" MinWidth="340" HorizontalAlignment="Left" SelectionChanged="ColorMode_SelectionChanged"/>
+                  <TextBlock x:Name="ColorModeDetail" Style="{StaticResource CaptionLabel}"/>
+                </StackPanel>
+              </Border>
               <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="12">
                   <TextBlock x:Uid="Text077" Text="护眼与色温" Style="{StaticResource SectionLabel}"/>
@@ -213,9 +339,9 @@
                 <StackPanel Spacing="14">
                   <TextBlock x:Uid="Text168" Text="Fn 与 F1–F12" Style="{StaticResource SectionLabel}"/>
                   <TextBlock x:Uid="Text169" Text="Fn+P：固件切换智能／高能，显示实际模式。Fn+R：切换内屏刷新率并显示悬浮提示。" Style="{StaticResource CaptionLabel}"/>
-                  <ComboBox x:Uid="Text170" x:Name="FnRowModePicker" Header="F1–F12 默认行为" SelectionChanged="FnRowMode_Changed" HorizontalAlignment="Stretch"><ComboBoxItem x:Uid="Text171" Content="键帽图标功能优先"/><ComboBoxItem x:Uid="Text172" Content="标准 F1–F12 优先"/></ComboBox>
+                  <ComboBox x:Uid="Text170" x:Name="FnRowModePicker" Header="F1–F12 行为" SelectionChanged="FnRowMode_Changed" HorizontalAlignment="Stretch"><ComboBoxItem x:Uid="Text172" Content="标准 F1–F12 优先"/><ComboBoxItem x:Uid="Text171" Content="键帽图标功能优先"/></ComboBox>
                   <TextBlock x:Uid="Text173" x:Name="KeyboardFnStateText" Text="正在读取固件键盘状态…" Style="{StaticResource CaptionLabel}"/>
-                  <TextBlock x:Uid="Text174" Text="点按 Fn 可临时切换。登录后恢复在此保存的默认行为。亮度和音量由固件与 Windows 处理。F11 的软件入口打开 Honor Control。" Style="{StaticResource CaptionLabel}"/>
+                  <TextBlock x:Uid="Text174" Text="点按 Fn 可临时切换。此处显示并切换固件当前状态，启动时不会写回旧设置。亮度和音量由固件与 Windows 处理。F11 的软件入口打开 Honor Control。" Style="{StaticResource CaptionLabel}"/>
                   <Button x:Uid="Text175" Content="读取 Fn 状态" Click="ReadKeyboardMode_Click" HorizontalAlignment="Left"/>
                   <TextBlock x:Name="FnEventStatusText" Style="{StaticResource CaptionLabel}"/>
                 </StackPanel>
@@ -236,14 +362,14 @@
                   <TextBlock x:Name="HotkeyStatusText" Style="{StaticResource CaptionLabel}"/>
                 </StackPanel>
               </Border>
-              <Border Style="{StaticResource CardStyle}"><Grid ColumnSpacing="18"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Spacing="6"><TextBlock x:Uid="Text187" Text="色彩配置文件" Style="{StaticResource SectionLabel}"/><TextBlock x:Uid="Text188" Text="安装原生、sRGB 和 P3 的 ICC 文件，供 Windows 色彩管理使用。" Style="{StaticResource CaptionLabel}"/></StackPanel><Button x:Uid="Text189" Grid.Column="1" Content="安装 / 检查 ICC" Click="InstallProfiles_Click" VerticalAlignment="Center"/></Grid></Border>
+              <Border Style="{StaticResource CardStyle}"><Grid ColumnSpacing="18"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Spacing="6"><TextBlock x:Uid="Text187" Text="色彩配置文件" Style="{StaticResource SectionLabel}"/><TextBlock x:Uid="Text188" Text="安装原生、sRGB 和 P3 的 ICC 文件，供 Windows 色彩管理使用；缺少原厂 P3 时使用内置 P3 配置。" Style="{StaticResource CaptionLabel}"/></StackPanel><Button x:Uid="Text189" Grid.Column="1" Content="安装 / 检查 ICC" Click="InstallProfiles_Click" VerticalAlignment="Center"/></Grid></Border>
               <Border Style="{StaticResource CardStyle}"><Grid><StackPanel Spacing="6"><TextBlock x:Uid="Text190" Text="应用主题" Style="{StaticResource SectionLabel}"/></StackPanel><ComboBox x:Name="ThemePicker" HorizontalAlignment="Right" Width="150" SelectedIndex="2" SelectionChanged="Theme_SelectionChanged"><ComboBoxItem x:Uid="Text191" Content="跟随系统"/><ComboBoxItem x:Uid="Text192" Content="浅色"/><ComboBoxItem x:Uid="Text193" Content="深色"/></ComboBox></Grid></Border>
-              <Border Style="{StaticResource CardStyle}"><StackPanel Spacing="13"><TextBlock x:Uid="Text194" Text="设备与支持范围" Style="{StaticResource SectionLabel}"/><TextBlock Text="HONOR MagicBook Pro 16 · DRA-XX · BIOS 1.13" FontSize="16"/><TextBlock Text="Core Ultra 5 125H / GeForce RTX 4060" Style="{StaticResource CaptionLabel}"/><TextBlock x:Uid="Text195" Text="固件写入限定当前机型与 BIOS。色彩调整适用于当前内屏的 SDR 输出。" Style="{StaticResource CaptionLabel}"/></StackPanel></Border>
+              <Border Style="{StaticResource CardStyle}"><StackPanel Spacing="13"><TextBlock x:Uid="Text194" Text="设备与支持范围" Style="{StaticResource SectionLabel}"/><TextBlock x:Name="DeviceProductText" Text="HONOR MagicBook Pro 16 · DRA-XX · BIOS 1.13" FontSize="16"/><TextBlock x:Name="DeviceConfigText" Text="Core Ultra 5 125H / GeForce RTX 4060" Style="{StaticResource CaptionLabel}"/><TextBlock x:Uid="Text195" Text="固件写入限定已验证机型与 BIOS（DRA-XX 1.13 / DRB-P 3.04）。色彩调整适用于当前内屏的 SDR 输出。" Style="{StaticResource CaptionLabel}"/></StackPanel></Border>
               <Border Style="{StaticResource CardStyle}"><StackPanel Spacing="14"><Grid><TextBlock x:Uid="Text196" Text="最近操作" Style="{StaticResource SectionLabel}"/><Button x:Uid="Text197" Content="打开记录文件夹" HorizontalAlignment="Right" Click="OpenLogs_Click"/></Grid><ListView x:Name="ActivityList" SelectionMode="None" MaxHeight="230"/><TextBlock x:Name="FooterVersion" Text="Honor Control" Foreground="{ThemeResource MutedBrush}" FontSize="12"/></StackPanel></Border>
             </StackPanel>
             <StackPanel x:Name="AboutPage" Spacing="22" Visibility="Collapsed">
               <Border Style="{StaticResource CardStyle}"><StackPanel Spacing="12">
-                <TextBlock x:Name="AboutVersion" Text="Honor Control 0.14.1" FontSize="28" FontWeight="SemiBold"/>
+                <TextBlock x:Name="AboutVersion" Text="Honor Control 0.15.0" FontSize="28" FontWeight="SemiBold"/>
                 <TextBlock x:Uid="Text198" Text="独立设备控制工具 · WinUI 3 · Windows x64" Style="{StaticResource CaptionLabel}"/>
                 <TextBlock x:Uid="Text199" Text="性能、显示、音频与键盘控制。无需运行荣耀电脑管家。" TextWrapping="Wrap"/>
                 <StackPanel Orientation="Horizontal" Spacing="10"><Button x:Uid="Text200" Content="GitHub 源码" Click="Repository_Click"/><Button x:Uid="Text201" Content="许可协议" Click="License_Click"/></StackPanel>
@@ -261,7 +387,7 @@
               </StackPanel></Border>
               <Border Style="{StaticResource CardStyle}"><StackPanel Spacing="10">
                 <TextBlock x:Uid="Text211" Text="支持范围" Style="{StaticResource SectionLabel}"/>
-                <TextBlock x:Uid="Text212" Text="已验证 DRA-XX / BIOS 1.13。色彩依赖本机校准数据，空间音频和拾音依赖已安装的音频驱动。" Style="{StaticResource CaptionLabel}"/>
+                <TextBlock x:Uid="Text212" Text="已验证 DRA-XX（BIOS 1.13）与 DRB-P（BIOS 3.04），DTT 场景写入与显卡频偏按机型开放。色彩依赖本机校准数据，空间音频和拾音依赖已安装的音频驱动。" Style="{StaticResource CaptionLabel}"/>
                 <TextBlock x:Uid="Text213" Text="未覆盖核显锁频、后台 CPU 硬配额及游戏配置修改；电池策略、多网络叠加、HDR 和外接多屏尚未全面验证。" Style="{StaticResource CaptionLabel}"/>
                 <TextBlock x:Uid="Text214" x:Name="AboutDataText" Text="应用日志与恢复记录只保存在本机的 LocalAppData\\HonorControl 目录。" Style="{StaticResource CaptionLabel}"/>
               </StackPanel></Border>

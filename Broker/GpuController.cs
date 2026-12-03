@@ -13,6 +13,7 @@ internal sealed class GpuController
     private readonly string _restore = Path.Combine(RuntimeIdentity.UserState, "gpu-restore.flag");
     private string _mode = "disabled";
     private long _idle;
+    private int _observedMode = -1;
     private object _snapshot = new { Mode = "disabled", StateCode = -1, Note = "等待读取显卡状态。", Error = "" };
 
     [StructLayout(LayoutKind.Sequential)] private struct PowerStatus { public byte Ac, Flags, Percent, Saver; public uint Lifetime, FullLifetime; }
@@ -63,15 +64,40 @@ internal sealed class GpuController
             if (mode == "integrated" && (await _command("firmware-mode")).GetProperty("ModeCode").GetInt32() == 3)
                 throw new InvalidOperationException("请先切换至智能或高能模式，再选择集成显卡。");
             if (mode is "disabled" or "dual") await RestoreAsync();
-            Directory.CreateDirectory(RuntimeIdentity.UserState);
-            File.WriteAllText(_config + ".tmp", mode);
-            File.Move(_config + ".tmp", _config, true);
-            _mode = mode;
-            _idle = 0;
+            Persist(mode);
             await UpdateAsync(true);
             return _snapshot;
         }
         finally { _gate.Release(); }
+    }
+
+    // Smart selects the integrated GPU and HUNTER needs both GPUs; switching to
+    // Performance keeps the current GPU policy, so it never changes the GPU mode.
+    // This mirrors the firmware rule that refuses integrated-only mode in HUNTER.
+    public async Task<object> AlignWithModeAsync(int firmwareMode)
+    {
+        await _gate.WaitAsync();
+        try { return await AlignLockedAsync(firmwareMode); }
+        finally { _gate.Release(); }
+    }
+
+    private async Task<object> AlignLockedAsync(int firmwareMode)
+    {
+        if (firmwareMode is not (0 or 1 or 3)) { _observedMode = firmwareMode; return _snapshot; }
+        string? target = firmwareMode switch { 0 => "integrated", 3 => "dual", _ => null };
+        if (target is null) { _observedMode = firmwareMode; return _snapshot; }
+        try
+        {
+            // Do not take ownership of the GPU on configurations without firmware
+            // hot-plug support; the mode switch itself stays authoritative.
+            var state = await _command("gpu-status");
+            _observedMode = firmwareMode;
+            if (!state.GetProperty("HotPlugSupported").GetBoolean()) return _snapshot;
+            if (_mode != target) Persist(target);
+            await UpdateAsync(true);
+        }
+        catch (Exception ex) { _snapshot = new { Mode = _mode, StateCode = -1, Note = "等待下一次检测。", Error = ex.Message }; }
+        return _snapshot;
     }
 
     public async Task<object> ReadAsync()
@@ -90,12 +116,38 @@ internal sealed class GpuController
             try
             {
                 if (recovering) { await RestoreAsync(); recovering = false; }
+                await ObserveAsync();
                 await UpdateAsync(false);
             }
             catch (Exception ex) { _snapshot = new { Mode = _mode, StateCode = -1, Note = "等待下一次检测。", Error = ex.Message }; }
             finally { _gate.Release(); }
-            await Task.Delay(10000, token);
+            // A 5 second cadence keeps the 10 second idle window accurate and makes
+            // firmware-side mode changes align quickly.
+            await Task.Delay(5000, token);
         }
+    }
+
+    // Fn+P and other firmware-side switches bypass the in-app mode buttons, so the
+    // resident loop watches the firmware mode and realigns the policy on transitions.
+    // The first observation only records the mode to keep the saved policy on startup.
+    private async Task ObserveAsync()
+    {
+        if (File.Exists(RuntimeIdentity.PauseFile)) return;
+        int mode;
+        try { mode = (await _command("firmware-mode")).GetProperty("ModeCode").GetInt32(); }
+        catch { return; }
+        if (mode is not (0 or 1 or 3) || _observedMode == mode) return;
+        if (_observedMode < 0) { _observedMode = mode; return; }
+        await AlignLockedAsync(mode);
+    }
+
+    private void Persist(string mode)
+    {
+        Directory.CreateDirectory(RuntimeIdentity.UserState);
+        File.WriteAllText(_config + ".tmp", mode);
+        File.Move(_config + ".tmp", _config, true);
+        _mode = mode;
+        _idle = 0;
     }
 
     private async Task UpdateAsync(bool forceRead)
@@ -130,8 +182,8 @@ internal sealed class GpuController
             else if (code == 1 && AllIntel(state))
             {
                 if (_idle == 0) _idle = Stopwatch.GetTimestamp();
-                note = "独显空闲，等待 30 秒后切换。";
-                if (Stopwatch.GetElapsedTime(_idle).TotalSeconds >= 30)
+                note = "独显空闲，等待 10 秒后切换。";
+                if (Stopwatch.GetElapsedTime(_idle).TotalSeconds >= 10)
                 {
                     Directory.CreateDirectory(RuntimeIdentity.UserState);
                     File.WriteAllText(_restore, "Restore dual-GPU operation on exit or interrupted session.");

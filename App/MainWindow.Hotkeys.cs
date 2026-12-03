@@ -132,6 +132,7 @@ public sealed partial class MainWindow
                     if (mode == 3) _scenePower?.Restore();
                     string command = mode switch { 0 => "firmware-smart", 1 => "firmware-performance", _ => "firmware-hunter" };
                     UpdateFirmware(await _backend.HardwareAsync(command));
+                    await RefreshGpuAsync();
                     PresentModeOverlay(_mode);
                     Log(L.T("全局快捷键切换性能模式：") + ModeName(_mode));
                 }

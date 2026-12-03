@@ -18,7 +18,9 @@ internal static class ColorWatcher {
     static void ApplySelected(){
         try {
             string file=Path.Combine(State,"last-color-mode.txt");if(!File.Exists(file))return;
-            string mode=File.ReadAllText(file).Trim().ToLowerInvariant();if(mode!="native"&&mode!="srgb"&&mode!="p3"&&mode!="restore")return;
+            string mode=File.ReadAllText(file).Trim().ToLowerInvariant();
+            if(mode.Length==0||mode.Length>16)return;
+            foreach(char c in mode)if(!(c>='a'&&c<='z')&&!(c>='0'&&c<='9'))return;
             var start=new ProcessStartInfo(Path.Combine(Root,"HonorStandalone.exe"),"color-reapply"){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Root,RedirectStandardOutput=true,RedirectStandardError=true};
             using(var process=Process.Start(start)){if(!process.WaitForExit(15000)){process.Kill();Log("Color apply timed out.");return;}string output=process.StandardOutput.ReadToEnd();string error=process.StandardError.ReadToEnd();Log(process.ExitCode==0?"Verified reapply: "+mode:"Reapply failed: "+error.Trim());}
         }catch(Exception ex){Log(ex.Message);}

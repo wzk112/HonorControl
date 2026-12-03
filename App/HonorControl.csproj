@@ -18,7 +18,7 @@
     <DefaultLanguage>zh-CN</DefaultLanguage>
     <AssemblyName>HonorControl</AssemblyName>
     <RootNamespace>HonorControl</RootNamespace>
-    <Version>0.14.5</Version>
+    <Version>0.16.7</Version>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" /></ItemGroup>
   <ItemGroup><PackageReference Include="System.Management" Version="8.0.0" /></ItemGroup>
@@ -31,5 +31,6 @@
   <ItemGroup><Compile Include="..\Shared\Protocol.cs" Link="Services\Protocol.cs" /></ItemGroup>
   <ItemGroup><Content Include="Assets\HonorControl.ico" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><Compile Include="..\Shared\RuntimeIdentity.cs" Link="Services\RuntimeIdentity.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\Shared\PlatformProfile.cs" Link="Services\PlatformProfile.cs" /></ItemGroup>
   <ItemGroup><Compile Include="..\Shared\DiagnosticLog.cs" Link="Services\DiagnosticLog.cs" /></ItemGroup>
 </Project>

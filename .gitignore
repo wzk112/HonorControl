@@ -13,5 +13,9 @@ installed.json
 *.icc
 *.lut
 calibration-info.json
+# The bundled display P3 fallback is a free stand-in profile, not panel calibration.
+!BackendSource/MagicP3.icc
+# Per-panel factory calibration used to build a private package.
+BackendSource/Calibration/
 DeviceState/
 Migration/

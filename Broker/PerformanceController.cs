@@ -8,6 +8,7 @@ namespace HonorControl;
 internal sealed class PerformanceController
 {
     private readonly Func<string, Task<JsonElement>> _command;
+    private readonly Func<int, Task>? _alignGpu;
     private readonly SemaphoreSlim _gate = new(1);
     private readonly string _config = Path.Combine(RuntimeIdentity.UserState, "auto-performance.txt");
     private readonly string _journal = Path.Combine(RuntimeIdentity.UserState, "auto-performance-restore.json");
@@ -24,9 +25,10 @@ internal sealed class PerformanceController
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint id);
 
-    public PerformanceController(Func<string, Task<JsonElement>> command)
+    public PerformanceController(Func<string, Task<JsonElement>> command, Func<int, Task>? alignGpu = null)
     {
         _command = command;
+        _alignGpu = alignGpu;
         _enabled = File.Exists(_config) && File.ReadAllText(_config).Trim() == "1";
         if (File.Exists(_journal)) _saved = JsonSerializer.Deserialize<SavedMode>(File.ReadAllText(_journal));
     }
@@ -54,6 +56,7 @@ internal sealed class PerformanceController
             SaveEnabled(false);
             ClearJournal();
             _snapshot = new { Enabled = false, Note = "已使用手动性能模式，自动切换已关闭。", Error = "" };
+            await AlignGpuAsync(ModeCode(command));
             return result;
         }
         finally { _gate.Release(); }
@@ -117,6 +120,7 @@ internal sealed class PerformanceController
                 _changed = now;
             }
             catch { SaveJournal(original); throw; }
+            await AlignGpuAsync(current);
         }
         string constraint = scene is 1 or 5 or 13 or 16 or 17 or 20 ?
             power.Ac != 1 ? "电池供电，自动调度目标为智能模式。" :
@@ -158,6 +162,11 @@ internal sealed class PerformanceController
     }
     private static string ModeCommand(int mode) => mode switch { 0 => "firmware-smart", 1 => "firmware-performance", 3 => "firmware-hunter", _ => throw new InvalidOperationException("Unknown firmware mode.") };
     private static string ModeName(int mode) => mode switch { 0 => "智能", 1 => "高能", 3 => "HUNTER", _ => "未知" };
+    private static int ModeCode(string command) => command switch { "firmware-smart" => 0, "firmware-performance" => 1, "firmware-hunter" => 3, _ => -1 };
+    private async Task AlignGpuAsync(int firmwareMode)
+    {
+        if (_alignGpu is not null && firmwareMode is 0 or 1 or 3) await _alignGpu(firmwareMode);
+    }
     private void SaveEnabled(bool enabled)
     {
         Directory.CreateDirectory(RuntimeIdentity.UserState);
@@ -184,6 +193,7 @@ internal sealed class PerformanceController
             var restored = await _command(ModeCommand(target));
             int available = restored.GetProperty("Status").GetProperty("FanPresetLevelsAvailable").GetInt32();
             if (target == 3 && saved.Fan is >= 1 and <= 5) await _command("fan-" + Math.Min(saved.Fan, available));
+            await AlignGpuAsync(target);
         }
         ClearJournal();
     }

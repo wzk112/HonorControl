@@ -107,7 +107,7 @@ function Import-FactoryFiles([string]$ColorDirectory, [string]$Serial, [string]$
 
 function Import-LocalFactoryCalibration([string]$Destination) {
     $computer = Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 5
-    if ($computer.Model -ne 'DRA-XX') {
+    if (@('DRA-XX', 'DRB-P') -notcontains $computer.Model) {
         return 'Unsupported'
     }
     # This is the internal panel family verified with this calibration format.

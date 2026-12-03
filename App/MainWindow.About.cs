@@ -7,7 +7,7 @@ namespace HonorControl;
 
 public sealed partial class MainWindow
 {
-    internal const string Version = "0.14.5";
+    internal const string Version = "0.16.7";
     private bool _guideOpen;
     private static string WelcomeRecord => Path.Combine(AppPaths.UserState, "welcome-version.txt");
 
@@ -19,6 +19,24 @@ public sealed partial class MainWindow
         AboutDataText.Text = L.T("日志与恢复记录保存在本机 LocalAppData\\HonorControl。") + Environment.NewLine +
             L.T("运行日志每份最多 2 MiB，每类最多 3 份，超过 14 天未更新的日志自动清理。偏好、恢复记录与校准备份保留。");
         LanguagePicker.SelectedIndex = L.English ? 1 : 0;
+        InitializeDeviceIdentity();
+    }
+
+    private void InitializeDeviceIdentity()
+    {
+        try
+        {
+            var platform = DeviceIdentity.Platform;
+            bool supported = platform.ModelSupported();
+            DeviceBadgeText.Text = platform.Model.Length > 0 && platform.Bios.Length > 0
+                ? $"{platform.Model} · BIOS {platform.Bios}"
+                : L.T("设备未识别");
+            string model = platform.Model.Length > 0 ? platform.Model : L.T("设备未识别");
+            string bios = platform.Bios.Length > 0 ? platform.Bios : L.T("未知");
+            DeviceProductText.Text = (supported ? platform.Profile.MarketingName : "HONOR") + " · " + model + " · BIOS " + bios;
+            DeviceConfigText.Text = DeviceIdentity.Configuration;
+        }
+        catch (Exception ex) { Log(Friendly(ex)); }
     }
 
     private async Task ShowStartupGuideAsync(bool force = false, bool changes = false)
@@ -39,11 +57,11 @@ public sealed partial class MainWindow
                 (L.T("性能模式与档位"), L.T("在「性能与散热」直接选择智能、高能或 HUNTER。高能要求插电且电量至少 20%；HUNTER 要求圆口或至少 135 W PD。HUNTER 下可选风扇预设，200 W 电源开放 4、5 档。界面显示固件读回档位，转速随负载变化。")),
                 (L.T("自动性能如何工作"), L.T("开启「自动性能模式」后，识别到游戏进程就选择供电允许的最高模式。切到桌面不降档；进程消失后保留 45 秒，再等待场景稳定。创作场景选高能，其他选智能。手动切换成功后自动开关关闭，受限切换保留原设置并提示原因。")),
                 (L.T("进程调度与 OS Turbo"), L.T("「进程调度」控制进程 HighQoS、EcoQoS 和少量游戏核心分配；可选择前后台程序，或开启自动识别。「OS Turbo 场景调度」控制 EPP、DTT、风扇表与显卡频偏。HUNTER 下 EPP 暂停，功耗和风扇交给固件。三个开关可分别使用。")),
-                (L.T("色彩与刷新率"), L.T("在「显示与色彩」选择原生、sRGB 或 P3，同时更新硬件 LUT 和 ICC。仅改 ICC 不会改变全屏输出色域。安装器可自动导入匹配的本机原厂校准，当前已验证内屏 SDR。刷新率下拉框直接选目标值；Fn+R 则循环支持的刷新率。")),
-                (L.T("音效与麦克风"), L.T("在「音频」分别选择外放、耳机音效与麦克风拾音。空间音频依赖 Histen，单人、多人、环境音依赖 Fortemedia 服务和阵列驱动。拾音模式不等于麦克风静音；静音功能键和指示灯单独工作。")),
-                (L.T("显卡与充电"), L.T("自动显卡策略插电保留双显卡，电池供电时等独显空闲 30 秒再尝试关闭，占用期间等待。强制集显可能中断独显任务。家用、办公、差旅分别设置充电起止阈值；达到停止阈值后不会强制放电。")),
+                (L.T("色彩与刷新率"), L.T("在「显示与色彩」的色彩模式列表选择原生或 12 种色域模式，同时更新硬件 LUT 和 ICC。列表来自程序内置的本机校准；换屏后需重新导入对应面板数据。仅改 ICC 不会改变全屏输出色域。刷新率下拉框直接选目标值；Fn+R 则循环支持的刷新率。")),
+                (L.T("音效与麦克风"), L.T("在「音频」分别选择外放、耳机音效与麦克风拾音。空间音频依赖 Histen；拾音模式在 DRA-XX 使用 Fortemedia 服务，在 DRB-P 使用 Realtek 音频服务，可用档位取决于阵列驱动。拾音模式不等于麦克风静音；静音功能键和指示灯单独工作。")),
+                (L.T("显卡与充电"), L.T("自动显卡策略插电保留双显卡，电池供电时等独显空闲 10 秒再尝试关闭，占用期间等待。强制集显可能中断独显任务。家用、办公、差旅分别设置充电起止阈值；达到停止阈值后不会强制放电。")),
                 (L.T("网络功能"), L.T("场景网络规则只影响出站优先标记和已识别下载器的后台上传，效果取决于网络设备。WLAN 只连接已有凭据的网络，游戏与会议期间暂停弱网切换。不提供浏览器下载接管或手机协同。")),
-                (L.T("常驻与快捷键"), L.T("关闭窗口后继续托盘常驻。Fn+P 切换固件模式，Fn+R 切换内屏刷新率；F1–F12 默认行为在设置页选择，备用组合键可自定义。亮度、音量不显示本应用浮窗。右键托盘退出可暂停本次登录会话。")),
+                (L.T("常驻与快捷键"), L.T("关闭窗口后继续托盘常驻。Fn+P 切换固件模式，Fn+R 切换内屏刷新率；F1–F12 行为在设置页切换，启动时不会写回固件，备用组合键可自定义。亮度、音量不显示本应用浮窗。右键托盘退出可暂停本次登录会话。")),
                 (L.T("恢复与记录"), L.T("关闭对应自动控制后，按恢复记录还原本应用修改的设置。「恢复首次备份」还原首次保存的硬件色彩和 ICC。日志保存在 LocalAppData\\HonorControl，设置页可打开。升级保留设置；关于页可重看教程和更新记录。"))
             }));
             tabs.Items.Add(GuideTab(L.T("官方组件迁移"), new[]
@@ -56,15 +74,16 @@ public sealed partial class MainWindow
             }));
             tabs.Items.Add(GuideTab(L.T("更新记录"), new[]
             {
-                (Version, L.T("安装时自动检查并导入受支持内屏的本机原厂 ICC 和 LUT。安装完成页会显示校准结果。")),
-                (L.T("游戏与自动性能"), L.T("补充 CS2、英雄联盟、PUBG、原神和星铁等主进程。游戏运行时保持性能模式，排除启动器和辅助进程误触发。游戏进程消失后保留 45 秒缓冲。")),
-                (L.T("音频与提示"), L.T("增加 Histen 外放、耳机空间音频及单人、多人、环境拾音模式。浮窗按功能使用图标，性能切换受限时显示原因。"))
+                (L.T("0.16.7 · 内置色彩校准"), L.T("这台机器的 12 份原厂 LUT 与 13 个 ICC 已编入程序。「显示与色彩」改为模式列表，可选原生与 12 种色域模式，切换时同时更新硬件 LUT 与 ICC 关联。换屏或换机仍需导入对应面板的数据。")),
+                (L.T("0.16.7 · ICC 安装"), L.T("「安装 / 检查 ICC」注册全部内置配置，安装器完成时会自动注册，不需要手动导入。")),
+                (L.T("0.16.6 · 修复与体验"), L.T("启动不再写回 F1–F12 行为；新增主页，性能模式与显卡策略联动，消息条 3 秒后自动收起。")),
+                (L.T("0.16.7 · 版本"), L.T("版本号更新为 0.16.7。"))
             }));
             tabs.Items.Add(GuideTab(L.T("支持与须知"), new[]
             {
-                (L.T("已验证设备"), L.T("实机验证为 DRA-XX / BIOS 1.13 / 125H + RTX 4060。同型号其他配置按功能判断，未承诺整机完整兼容；相同 CPU、显卡的其他型号不适用。")),
-                (L.T("同型号不同配置"), L.T("固件控制按 DRA-XX 与 BIOS 1.13 检查，仍需其他配置实测。DTT 场景写入限 125H；NVIDIA 频偏限 RTX 4060 Laptop GPU；部分游戏核心规则含 125H 与 155H。色彩依赖对应物理面板，音频依赖实际驱动与端点。")),
-                (L.T("功能范围"), L.T("性能与风扇、充电保护、Fn、刷新率、SDR 色彩、音频及场景调度。色彩需要本机校准文件；空间音频和拾音需要对应驱动与校准数据。")),
+                (L.T("已验证设备"), L.T("实机验证为 DRA-XX / BIOS 1.13 / 125H + RTX 4060，以及 DRB-P / BIOS 3.04 / 225H + RTX 5060。同型号其他配置按功能判断，未承诺整机完整兼容；相同 CPU、显卡的其他型号不适用。")),
+                (L.T("同型号不同配置"), L.T("固件控制按 DRA-XX 与 DRB-P 各自 BIOS 检查。DTT 场景写入与 NVIDIA 频偏在两种已验证配置上开放，按机型策略表与驱动读回校验；其他 CPU 或显卡配置不启用。部分游戏核心规则含 125H 与 155H。色彩依赖对应物理面板，音频依赖实际驱动与端点。")),
+                (L.T("功能范围"), L.T("性能与风扇、充电保护、Fn、刷新率、SDR 色彩、音频及场景调度。色彩使用程序内置的本机校准，换屏后需重新导入；空间音频和拾音需要对应驱动与校准数据。")),
                 (L.T("已知限制"), L.T("未覆盖原厂核显锁频、后台 CPU 硬配额和游戏配置文件修改。电池策略、多网络叠加、HDR 与外接多屏未完成全面验证。手机协同不在当前范围。")),
                 (L.T("许可与记录"), L.T("源码仅供非商业个人研究使用。设备操作与恢复记录保存在本机，不上传日志。关于页可查看源码、许可、安装指南和更新记录。"))
             }));

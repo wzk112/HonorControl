@@ -18,13 +18,13 @@ public sealed partial class MainWindow
     private void UpdateDtt(JsonElement value)
     {
         string error = value.Text("Error", "");
-        DttStatusText.Text = error.Length > 0 ? error : value.Text("Note", "");
+        DttStatusText.Text = error.Length > 0 ? Friendly(new InvalidOperationException(error)) : value.Text("Note", "");
     }
 
     private void UpdateBoost(JsonElement value)
     {
         string error = value.Text("Error", "");
-        GpuBoostStatusText.Text = error.Length > 0 ? error : value.Text("Note", "");
+        GpuBoostStatusText.Text = error.Length > 0 ? Friendly(new InvalidOperationException(error)) : value.Text("Note", "");
     }
 
     private void UpdateAutomaticPerformance(JsonElement value)

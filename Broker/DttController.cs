@@ -21,7 +21,9 @@ internal sealed class DttController
     public DttController(Func<string, Task<JsonElement>> command)
     {
         _command = command;
-        _rules = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Backend", "DraPolicies.tsv")).Where(line => line.Length > 0)
+        var platform = PlatformProfile.Read();
+        string policy = platform.Supported() && platform.DttPolicyFile().Length > 0 ? platform.DttPolicyFile() : "DraPolicies.tsv";
+        _rules = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Backend", policy)).Where(line => line.Length > 0)
             .Select(line => line.Split('\t').Select(int.Parse).ToArray())
             .Select(row => new Rule(row[0], row[1], row[2] == 1, row[3], row[4], row[5], row[6], row[7], row[8], row[9])).ToArray();
     }

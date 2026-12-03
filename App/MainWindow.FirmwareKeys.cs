@@ -108,13 +108,13 @@ public sealed partial class MainWindow
         catch (Exception ex) { Log(L.T("切换麦克风失败：") + Friendly(ex)); }
         finally { _micKeyBusy = false; }
     }
-    private async Task ReadKeyboardModeAsync(bool restorePreference = false)
+    private async Task ReadKeyboardModeAsync()
     {
         if (_fnReadBusy || _closing) return;
         _fnReadBusy = true;
         try
         {
-            var state = await _backend.HardwareAsync(restorePreference ? "keyboard-restore-preference" : "keyboard-status");
+            var state = await _backend.HardwareAsync("keyboard-status");
             UpdateKeyboardMode(state);
         }
         catch (Exception ex) { KeyboardFnStateText.Text = Friendly(ex); }
@@ -126,8 +126,9 @@ public sealed partial class MainWindow
         if (!state.TryGetProperty("StandardFKeys", out var value) || value.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
         bool standard = value.GetBoolean();
         _standardFKeys = standard;
+        // Index 0 is standard F1–F12, index 1 is the keycap functions.
         _syncingFn = true;
-        try { FnRowModePicker.SelectedIndex = standard ? 1 : 0; }
+        try { FnRowModePicker.SelectedIndex = standard ? 0 : 1; }
         finally { _syncingFn = false; }
         KeyboardFnStateText.Text = standard ? L.T("当前：标准 F1–F12 优先 · 按住 Fn 使用键帽图标功能。") : L.T("当前：键帽图标功能优先 · 按住 Fn 输入标准 F1–F12。");
     }
@@ -137,18 +138,18 @@ public sealed partial class MainWindow
         if (_busy || _fnReadBusy)
         {
             _syncingFn = true;
-            try { FnRowModePicker.SelectedIndex = _standardFKeys switch { true => 1, false => 0, null => -1 }; }
+            try { FnRowModePicker.SelectedIndex = _standardFKeys switch { true => 0, false => 1, null => -1 }; }
             finally { _syncingFn = false; }
             return;
         }
-        bool standard = FnRowModePicker.SelectedIndex == 1;
+        bool standard = FnRowModePicker.SelectedIndex == 0;
         await RunAsync(async () =>
         {
             try
             {
                 UpdateKeyboardMode(await _backend.HardwareAsync(standard ? "keyboard-fkeys" : "keyboard-icons"));
-                _overlay.Present(standard ? L.T("标准 F1–F12") : L.T("键帽图标功能"), L.T("Fn 默认行为"), OverlayIcon.Keyboard);
-                Log(L.T("Fn 默认行为已保存。") + KeyboardFnStateText.Text);
+                _overlay.Present(standard ? L.T("标准 F1–F12") : L.T("键帽图标功能"), L.T("F1–F12 行为"), OverlayIcon.Keyboard);
+                Log(L.T("F1–F12 行为已切换。") + KeyboardFnStateText.Text);
             }
             catch { await ReadKeyboardModeAsync(); throw; }
         }, L.T("切换成功"));

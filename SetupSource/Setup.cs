@@ -14,13 +14,13 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Honor Control Setup")]
 [assembly: AssemblyProduct("Honor Control")]
-[assembly: AssemblyVersion("0.14.5.0")]
-[assembly: AssemblyFileVersion("0.14.5.0")]
+[assembly: AssemblyVersion("0.16.7.0")]
+[assembly: AssemblyFileVersion("0.16.7.0")]
 [assembly: AssemblyCopyright("Copyright 2026 wzk112")]
 
 internal static class SetupProgram
 {
-    internal const string Version = "0.14.5";
+    internal const string Version = "0.16.7";
 #if UNINSTALL
     internal static readonly bool Uninstall = true;
 #else
@@ -174,13 +174,15 @@ internal sealed class SetupForm : Form
         path.Text = SetupProgram.InstallPath;
         notes.Text = SetupProgram.Uninstall
             ? TextFor("将停止登录任务，退出托盘并恢复自动控制所修改的设置，然后移除应用。\r\n\r\n个人偏好、日志、色彩备份与校准数据保留在 LocalAppData\\HonorControl。不会卸载硬件驱动。", "Stops sign-in tasks, exits the tray, restores automatic-control changes and removes the application.\r\n\r\nPreferences, logs, color backups and calibration stay in LocalAppData\\HonorControl. Hardware drivers are retained.")
-            : TextFor("安装到 Program Files，创建开始菜单入口并注册登录启动。升级保留个人设置和本机校准文件。\r\n\r\n已验证 DRA-XX / BIOS 1.13 / 125H + RTX 4060。安装器会检查受支持内屏的本机原厂 ICC 和 LUT，核对后自动导入。\r\n\r\n首次打开有具体使用教程和官方组件迁移清单。保留 Intel、NVIDIA、Realtek、Fortemedia、Histen 等硬件驱动。\r\n\r\n仅供非商业个人使用与研究。禁止商用。", "Installs in Program Files with a Start menu entry and sign-in startup. Upgrades preserve preferences and local calibration.\r\n\r\nVerified on DRA-XX / BIOS 1.13 / 125H + RTX 4060. Setup checks for the local factory ICC and LUT data and imports it for the supported internal panel.\r\n\r\nThe first-launch tutorial includes usage steps and an OEM migration checklist. Keep Intel, NVIDIA, Realtek, Fortemedia and Histen hardware drivers.\r\n\r\nNoncommercial personal use and research only. Commercial use prohibited.");
+            : TextFor("安装到 Program Files，创建开始菜单入口并注册登录启动。升级保留个人设置和本机校准文件。\r\n\r\n已验证 DRA-XX / BIOS 1.13 / 125H + RTX 4060 与 DRB-P / BIOS 3.04 / 225H + RTX 5060，两种配置均开放 DTT 场景写入与 NVIDIA 频偏。安装器会检查受支持内屏的本机原厂 ICC 和 LUT，核对后自动导入。\r\n\r\n首次打开有具体使用教程和官方组件迁移清单。保留 Intel、NVIDIA、Realtek、Fortemedia、Histen 等硬件驱动。\r\n\r\n仅供非商业个人使用与研究。禁止商用。", "Installs in Program Files with a Start menu entry and sign-in startup. Upgrades preserve preferences and local calibration.\r\n\r\nVerified on DRA-XX / BIOS 1.13 / 125H + RTX 4060 and DRB-P / BIOS 3.04 / 225H + RTX 5060; both configurations enable scene DTT writes and NVIDIA offsets. Setup checks for the local factory ICC and LUT data and imports it for supported internal panels.\r\n\r\nThe first-launch tutorial includes usage steps and an OEM migration checklist. Keep Intel, NVIDIA, Realtek, Fortemedia and Histen hardware drivers.\r\n\r\nNoncommercial personal use and research only. Commercial use prohibited.");
         if (complete && !SetupProgram.Uninstall)
         {
             if (calibrationResult == "Factory")
                 notes.Text = TextFor("已自动导入本机原厂 ICC 和 LUT。打开应用后，可在「显示与色彩」选择色彩模式。", "Local factory ICC and LUT data was imported. Open Display and color to choose a color mode.");
             else if (calibrationResult == "Existing")
                 notes.Text = TextFor("已保留本机现有的 ICC 和 LUT。打开应用后，可在「显示与色彩」选择色彩模式。", "Your existing ICC and LUT data is available. Open Display and color to choose a color mode.");
+            else if (calibrationResult == "BuiltIn")
+                notes.Text = TextFor("已注册程序内置的本机色彩校准。打开应用后，可在「显示与色彩」从原生与全部色域模式中选择。", "The device calibration embedded in the app was registered. Open Display and color to pick Native or any gamut mode.");
             else if (calibrationResult == "ProfileInstallFailed")
                 notes.Text = TextFor("应用已安装。Windows 未能注册 ICC 配置。请在「设置与记录」中使用「安装 / 检查 ICC」。", "The app is installed. Windows could not register the ICC profiles. Use Install / check ICC in Settings and logs.");
             else

@@ -16,14 +16,14 @@ if (resident) { try { if (!singleton.WaitOne(0)) return; } catch (AbandonedMutex
 HonorControl.Diagnostics.DiagnosticLog.Clean(RuntimeIdentity.UserState);
 var backend = Path.Combine(AppContext.BaseDirectory, "Backend");
 string version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "unknown";
-var allowed = new HashSet<string>(StringComparer.Ordinal) { "firmware-status", "firmware-mode", "firmware-policy", "firmware-smart", "firmware-performance", "firmware-hunter", "fan-1", "fan-2", "fan-3", "fan-4", "fan-5", "charge-status", "charge-home", "charge-office", "charge-travel", "keyboard-status", "keyboard-icons", "keyboard-fkeys", "keyboard-restore-preference" };
+var allowed = new HashSet<string>(StringComparer.Ordinal) { "firmware-status", "firmware-mode", "firmware-policy", "firmware-smart", "firmware-performance", "firmware-hunter", "fan-1", "fan-2", "fan-3", "fan-4", "fan-5", "charge-status", "charge-home", "charge-office", "charge-travel", "keyboard-status", "keyboard-icons", "keyboard-fkeys" };
 allowed.UnionWith(["touchpad-status", "mic-light-muted", "mic-light-active"]);
 using var lifetime = new CancellationTokenSource();
 if (!resident) lifetime.CancelAfter(TimeSpan.FromHours(12));
 var network = new NetworkEngine();
 var audio = new HonorControl.AudioController();
 var gpu = new HonorControl.GpuController(command => RunAsync(Path.Combine(backend, "HonorStandalone.exe"), [command]));
-var performance = new HonorControl.PerformanceController(command => RunAsync(Path.Combine(backend, "HonorStandalone.exe"), [command]));
+var performance = new HonorControl.PerformanceController(command => RunAsync(Path.Combine(backend, "HonorStandalone.exe"), [command]), mode => gpu.AlignWithModeAsync(mode));
 var dtt = new HonorControl.DttController(command => RunAsync(Path.Combine(backend, "HonorStandalone.exe"), [command]));
 var boost = new HonorControl.GpuBoostController(command => RunAsync(Path.Combine(backend, "HonorStandalone.exe"), [command]));
 if (resident) _ = network.RunAsync(lifetime.Token);

@@ -7,16 +7,35 @@ $backendPath=Join-Path $outputPath 'Backend'
 $brokerStage=Join-Path $PSScriptRoot 'artifacts\broker'
 New-Item -ItemType Directory -Path $backendPath -Force|Out-Null
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$sources=@('HonorStandalone.cs','HonorFirmware.cs','WindowsColor.cs','ColorWatcher.cs','DisplayEffects.cs','BrightnessRhythm.cs','DttPolicy.cs','NvidiaBoost.cs')|ForEach-Object{Join-Path $PSScriptRoot ('BackendSource\'+$_)}
+$sources=@('HonorStandalone.cs','HonorFirmware.cs','WindowsColor.cs','ColorModes.cs','ColorWatcher.cs','DisplayEffects.cs','BrightnessRhythm.cs','DttPolicy.cs','NvidiaBoost.cs')|ForEach-Object{Join-Path $PSScriptRoot ('BackendSource\'+$_)}
 $sources+=Join-Path $PSScriptRoot 'Shared\DiagnosticLog.cs'
-& $compiler /nologo /platform:x64 /optimize+ /r:System.Core.dll /r:System.Management.dll /r:System.Web.Extensions.dll ('/out:'+(Join-Path $backendPath 'HonorStandalone.exe')) @sources
+$sources+=Join-Path $PSScriptRoot 'Shared\PlatformProfile.cs'
+$sources+=Join-Path $PSScriptRoot 'Shared\FanProfile.cs'
+# Embed the per-panel calibration so the shipped backend carries its color modes.
+$resourceArgs=@()
+$calibrationZip=$null
+$calibrationSource=Join-Path $PSScriptRoot 'BackendSource\Calibration'
+if(-not $WithoutCalibration -and (Test-Path -LiteralPath (Join-Path $calibrationSource 'modes.tsv'))){
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $calibrationZip=Join-Path $env:TEMP ('honor-calibration-'+[guid]::NewGuid().ToString('N')+'.zip')
+    [IO.Compression.ZipFile]::CreateFromDirectory($calibrationSource,$calibrationZip,[IO.Compression.CompressionLevel]::Optimal,$false)
+    $resourceArgs=@('/resource:'+$calibrationZip+',Calibration')
+}
+try{
+    & $compiler /nologo /platform:x64 /optimize+ /r:System.Core.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ('/out:'+(Join-Path $backendPath 'HonorStandalone.exe')) @sources @resourceArgs
+}finally{if($calibrationZip -and (Test-Path -LiteralPath $calibrationZip)){Remove-Item -LiteralPath $calibrationZip -Force}}
 if($LASTEXITCODE -ne 0){throw 'Backend compilation failed.'}
 & $compiler /nologo /target:winexe /platform:x64 /optimize+ /r:System.Core.dll /r:System.Management.dll ('/out:'+(Join-Path $backendPath 'HonorColorWatcher.exe')) (Join-Path $PSScriptRoot 'BackendSource\ColorWatcher.cs') (Join-Path $PSScriptRoot 'BackendSource\ColorWatcherHost.cs') (Join-Path $PSScriptRoot 'BackendSource\BrightnessRhythm.cs') (Join-Path $PSScriptRoot 'Shared\DiagnosticLog.cs')
 if($LASTEXITCODE -ne 0){throw 'Color watcher compilation failed.'}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BackendSource\DraPolicies.tsv') -Destination $backendPath -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BackendSource\DrbPolicies.tsv') -Destination $backendPath -Force
 if(-not $WithoutCalibration){
     foreach($pattern in @('*.icc','*.lut','calibration-info.json')){Get-ChildItem -Path (Join-Path $CalibrationDirectory $pattern) -File -ErrorAction SilentlyContinue | Copy-Item -Destination $backendPath -Force}
 }
+# The built-in P3 profile is a free display profile, not panel calibration, so it
+# ships in public packages too and only serves as a fallback for a missing HonorP3.icc.
+$builtInP3=Join-Path $PSScriptRoot 'BackendSource\MagicP3.icc'
+if(Test-Path -LiteralPath $builtInP3){Copy-Item -LiteralPath $builtInP3 -Destination $backendPath -Force}
 & dotnet publish (Join-Path $PSScriptRoot 'Broker\HonorControl.Broker.csproj') -c Release -o $brokerStage -p:DebugType=None -p:DebugSymbols=false ('-p:PathMap='+$PSScriptRoot+'=/_/') --verbosity minimal
 if($LASTEXITCODE -ne 0){throw 'Broker publish failed.'}
 & dotnet publish (Join-Path $PSScriptRoot 'App\HonorControl.csproj') -c Release -o $outputPath -p:DebugType=None -p:DebugSymbols=false ('-p:PathMap='+$PSScriptRoot+'=/_/') --verbosity minimal

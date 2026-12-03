@@ -1,4 +1,5 @@
 using System.Management;
+using HonorControl.Shared;
 
 namespace HonorControl;
 
@@ -20,7 +21,7 @@ internal sealed class FirmwareKeys(Action<uint> arrived) : IDisposable
             {
                 try
                 {
-                    if (!string.Equals(Convert.ToString(e.NewEvent["InstanceName"]), @"ACPI\PNP0C14\HWMI_0", StringComparison.OrdinalIgnoreCase)) return;
+                    if (!PlatformProfile.IsHwmiInstance(Convert.ToString(e.NewEvent["InstanceName"]) ?? "")) return;
                     uint code = Convert.ToUInt32(e.NewEvent["Force"]);
                     if (!IsHandled(code)) return;
                     long now = Environment.TickCount64;

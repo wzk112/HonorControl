@@ -119,7 +119,7 @@ internal sealed class BackendClient : IAsyncDisposable
     }
     public async Task<JsonElement> ColorAsync(string command, params string[] arguments)
     {
-        var allowed = new[] { "status", "native", "srgb", "p3", "restore", "display-effect", "color-watch-start", "color-watch-stop", "color-watch-reapply", "color-reapply", "color-watch-settings", "color-startup-enable", "color-startup-disable" };
+        var allowed = new[] { "status", "color-apply", "color-modes", "native", "srgb", "p3", "restore", "display-effect", "color-watch-start", "color-watch-stop", "color-watch-reapply", "color-reapply", "color-watch-settings", "color-startup-enable", "color-startup-disable" };
         if (!allowed.Contains(command)) throw new ArgumentException(L.T("不支持的色彩操作。"));
         await _colorLock.WaitAsync();
         try

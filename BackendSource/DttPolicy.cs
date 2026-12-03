@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
+using HonorControl.Shared;
 
 internal static class DttPolicy
 {
@@ -35,12 +36,12 @@ internal static class DttPolicy
         session.CheckPlatform();
         if(command=="dtt-status")return Read(session);
         if(command=="dtt-restore"){Restore(session);return Read(session);}
-        // The PL1/EPO/fan table was verified on the 125H configuration only.
-        // Mode, fan-preset, Fn and charging controls use their separate platform guards.
-        using(var processors=new ManagementObjectSearcher("SELECT Name FROM Win32_Processor"))
-        using(var values=processors.Get())
-            if(!values.Cast<ManagementObject>().Any(item=>Convert.ToString(item["Name"]).Contains("125H")))
-                throw new NotSupportedException("Scene DTT writes are verified for Core Ultra 5 125H only. Other CPU configurations remain unchanged.");
+        // Scene DTT writes are opened per platform profile. The ODV5/ODV8 and fan-selector
+        // write path was probed on DRA-XX and DRB-P firmware and read back exactly, so each
+        // profile ships its own policy table and keeps the verified CPU check.
+        var platform=PlatformProfile.Read();
+        if(!platform.DttSceneWrites())throw new NotSupportedException("Scene DTT writes are not enabled for this platform.");
+        if(!CpuMatches(platform.Profile.CpuToken))throw new NotSupportedException("Scene DTT writes are not enabled for this CPU configuration.");
         int[] rule;
         if(command=="dtt-probe45")rule=new[]{-1,session.Mode(),1,-1,3,94,1,160,36,45};
         else
@@ -48,11 +49,11 @@ internal static class DttPolicy
             int index;
             if(!command.StartsWith("dtt-apply-")||!Int32.TryParse(command.Substring(10),out index)||index<0||index>255)
                 throw new ArgumentException("Unknown DTT policy.");
-            rule=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"DraPolicies.tsv"))
+            rule=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,platform.DttPolicyFile()))
                 .Where(line=>line.Length>0).Select(line=>line.Split('\t').Select(Int32.Parse).ToArray()).Single(row=>row[0]==index);
         }
-        if(rule.Length!=10||rule[5]<0||rule[5]>99||rule[6]<1||rule[6]>32||rule[7]<160||rule[7]>173||rule[9]<9||rule[9]>65)
-            throw new InvalidDataException("Invalid DRA-XX DTT policy.");
+        if(rule.Length!=10||rule[5]<0||rule[5]>140||rule[6]<0||rule[6]>32||rule[7]<160||rule[7]>173||rule[9]<9||rule[9]>65)
+            throw new InvalidDataException("Invalid scene DTT policy.");
         var current=Read(session);
         PowerStatus power;
         if(current.Mode!=rule[1]||(current.Mode!=0&&current.Mode!=1)||!GetSystemPowerStatus(out power)||power.Ac>1||power.Ac!=rule[2])
@@ -96,9 +97,16 @@ internal static class DttPolicy
             throw;
         }
     }
+    private static bool CpuMatches(string token)
+    {
+        if(String.IsNullOrEmpty(token))return false;
+        using(var processors=new ManagementObjectSearcher("SELECT Name FROM Win32_Processor"))
+        using(var values=processors.Get())
+            return values.Cast<ManagementObject>().Any(item=>Convert.ToString(item["Name"]).Contains(token));
+    }
     private static bool Valid(Values value)
     {
-        return value!=null&&(value.Mode==0||value.Mode==1)&&value.Pl1>=0&&value.Pl1<=99&&value.Epo>=0&&value.Epo<=32&&value.Fan>=160&&value.Fan<=173;
+        return value!=null&&(value.Mode==0||value.Mode==1)&&value.Pl1>=0&&value.Pl1<=140&&value.Epo>=0&&value.Epo<=32&&value.Fan>=160&&value.Fan<=173;
     }
     private static void SetOdv(HonorFirmware.Session session,byte index,int value)
     {

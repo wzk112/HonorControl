@@ -238,7 +238,7 @@
     <value>Integrated GPU</value>
   </data>
   <data name="Text065.Text" xml:space="preserve">
-    <value>Automatic mode enables both GPUs on AC. On battery, it waits for 30 seconds of discrete-GPU idle time before turning it off. HUNTER uses both GPUs.</value>
+    <value>Switching to Smart selects integrated graphics and switching to HUNTER selects both GPUs; switching to Performance leaves the GPU mode unchanged. Automatic mode enables both GPUs on AC. On battery, it waits for 10 seconds of discrete-GPU idle time before turning it off.</value>
   </data>
   <data name="Text066.Content" xml:space="preserve">
     <value>Force integrated graphics</value>
@@ -562,7 +562,7 @@
     <value>Fn+P changes the firmware Smart / Performance mode. Fn+R changes the internal refresh rate. Both show an on-screen notification.</value>
   </data>
   <data name="Text170.Header" xml:space="preserve">
-    <value>Default F1–F12 behavior</value>
+    <value>F1–F12 behavior</value>
   </data>
   <data name="Text171.Content" xml:space="preserve">
     <value>Keycap functions first</value>
@@ -574,7 +574,7 @@
     <value>Reading firmware keyboard state…</value>
   </data>
   <data name="Text174.Text" xml:space="preserve">
-    <value>Tap Fn to temporarily switch behavior. The saved default is restored at sign-in. Firmware and Windows handle brightness and volume. The F11 software shortcut opens Honor Control.</value>
+    <value>Tap Fn to switch temporarily. This shows and switches the current firmware state; the app no longer rewrites an old setting at start. Firmware and Windows handle brightness and volume. The F11 shortcut opens Honor Control.</value>
   </data>
   <data name="Text175.Content" xml:space="preserve">
     <value>Read Fn state</value>
@@ -619,7 +619,7 @@
     <value>Color profiles</value>
   </data>
   <data name="Text188.Text" xml:space="preserve">
-    <value>Install Native, sRGB and P3 ICC profiles for Windows color management.</value>
+    <value>Install Native, sRGB and P3 ICC profiles for Windows color management; a built-in P3 profile covers a missing factory one.</value>
   </data>
   <data name="Text189.Content" xml:space="preserve">
     <value>Install / check ICC</value>
@@ -640,7 +640,7 @@
     <value>Device and compatibility</value>
   </data>
   <data name="Text195.Text" xml:space="preserve">
-    <value>Firmware writes are limited to the verified model and BIOS. Color adjustment supports SDR on the verified internal panel.</value>
+    <value>Firmware writes are limited to supported models and BIOS versions (DRA-XX 1.13 / DRB-P 3.04). Color adjustment supports SDR on the current internal panel.</value>
   </data>
   <data name="Text196.Text" xml:space="preserve">
     <value>Recent activity</value>
@@ -691,7 +691,7 @@
     <value>Supported configurations</value>
   </data>
   <data name="Text212.Text" xml:space="preserve">
-    <value>Verified on DRA-XX / BIOS 1.13. Color needs device calibration data. Spatial audio and pickup modes need the installed audio drivers.</value>
+    <value>Verified on DRA-XX (BIOS 1.13) and DRB-P (BIOS 3.04), with scene DTT writes and GPU offsets enabled per model. Color needs device calibration data. Spatial audio and pickup modes need the installed audio drivers.</value>
   </data>
   <data name="Text213.Text" xml:space="preserve">
     <value>Integrated-GPU fixed clocks, background CPU hard quotas and game configuration editing are not implemented. Battery policies, multiple network paths, HDR and external displays are not fully validated.</value>
@@ -699,4 +699,105 @@
   <data name="Text214.Text" xml:space="preserve">
     <value>App logs and recovery records are stored locally in LocalAppData\\HonorControl.</value>
   </data>
-</root>
+<data name="Text215.Content" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Text216.Content" xml:space="preserve">
+    <value>Edit layout</value>
+  </data>
+  <data name="Text217.Content" xml:space="preserve">
+    <value>Reset layout</value>
+  </data>
+  <data name="Text218.Content" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Text219.Text" xml:space="preserve">
+    <value>Current performance mode</value>
+  </data>
+  <data name="Text220.Text" xml:space="preserve">
+    <value>Performance needs AC power and at least 20% battery; HUNTER needs the barrel-jack supply or at least 135 W PD.</value>
+  </data>
+  <data name="Text221.Text" xml:space="preserve">
+    <value>Fans and temperature</value>
+  </data>
+  <data name="Text222.Text" xml:space="preserve">
+    <value>Actual and target RPM are read from the firmware every 2 seconds.</value>
+  </data>
+  <data name="Text223.Text" xml:space="preserve">
+    <value>CPU temperature</value>
+  </data>
+  <data name="Text224.Text" xml:space="preserve">
+    <value>Fan 1</value>
+  </data>
+  <data name="Text225.Text" xml:space="preserve">
+    <value>Fan 2</value>
+  </data>
+  <data name="Text226.Text" xml:space="preserve">
+    <value>GPU mode</value>
+  </data>
+  <data name="Text227.Text" xml:space="preserve">
+    <value>Integrated graphics waits for the discrete GPU to be idle before turning it off; tasks using it are not interrupted.</value>
+  </data>
+  <data name="Text228.Content" xml:space="preserve">
+    <value>Both GPUs</value>
+  </data>
+  <data name="Text229.Content" xml:space="preserve">
+    <value>Integrated GPU</value>
+  </data>
+  <data name="Text230.Content" xml:space="preserve">
+    <value>Automatic by power source</value>
+  </data>
+  <data name="Text231.Text" xml:space="preserve">
+    <value>Battery charge protection</value>
+  </data>
+  <data name="Text232.Text" xml:space="preserve">
+    <value>Reaching the stop threshold does not force a discharge.</value>
+  </data>
+  <data name="Text233.Content" xml:space="preserve">
+    <value>Home · 40–70%</value>
+  </data>
+  <data name="Text234.Content" xml:space="preserve">
+    <value>Office · 70–90%</value>
+  </data>
+  <data name="Text235.Content" xml:space="preserve">
+    <value>Travel · 95–100%</value>
+  </data>
+  <data name="Text236.Text" xml:space="preserve">
+    <value>Use ↑ ↓ to reorder cards. Uncheck Show to hide one; the layout is saved automatically.</value>
+  </data>
+  <data name="Text237.Content" xml:space="preserve">
+    <value>Smart</value>
+  </data>
+  <data name="Text238.Content" xml:space="preserve">
+    <value>Performance</value>
+  </data>
+  <data name="Text239.Text" xml:space="preserve">
+    <value>Live status</value>
+  </data>
+  <data name="Text240.Text" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Text241.Text" xml:space="preserve">
+    <value>Performance, fans, GPU and charging at a glance.</value>
+  </data>
+  <data name="Text242.Content" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Text243.Content" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Text244.Content" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Text245.Content" xml:space="preserve">
+    <value>Force integrated graphics</value>
+  </data>
+  <data name="Text246.Text" xml:space="preserve">
+    <value>Color mode</value>
+  </data>
+  <data name="Text247.Text" xml:space="preserve">
+    <value>Switch the internal panel's hardware 3D LUT and Windows ICC association. The list comes from the built-in factory calibration.</value>
+  </data>
+  <data name="Text248.Header" xml:space="preserve">
+    <value>Color mode</value>
+  </data></root>

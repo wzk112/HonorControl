@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using HonorControl.Shared;
 
 namespace HonorControl;
 
@@ -20,10 +21,10 @@ internal sealed class AudioController
     {
         lock (_gate)
         {
-            using var bios = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
-            if (!string.Equals(bios?.GetValue("SystemProductName") as string, "DRA-XX", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("音效写入仅在已验证的 DRA-XX 机型上可用。");
-            switch (command)
+            if (!PlatformProfile.Read().ModelSupported())
+                throw new InvalidOperationException("音效写入仅在已验证的 DRA-XX / DRB-P 机型上可用。");
+            if (MicScene.TryCommand(command, out int microphone)) MicMode(microphone);
+            else switch (command)
             {
                 case "speaker-spatial": SetMode(SpeakerKey, 11); break;
                 case "speaker-music": SetMode(SpeakerKey, 1); break;
@@ -36,9 +37,6 @@ internal sealed class AudioController
                 case "headphones-earbuds": SetMode(HeadphoneKey, 3); break;
                 case "headphones-in-ear": SetMode(HeadphoneKey, 4); break;
                 case "headphones-stereo": SetMode(HeadphoneKey, 5); break;
-                case "mic-single": MicMode(2); break;
-                case "mic-group": MicMode(3); break;
-                case "mic-ambient": MicMode(19); break;
                 default: throw new ArgumentException("未知的音频设置。");
             }
             return ReadState();
@@ -73,7 +71,21 @@ internal sealed class AudioController
             throw new InvalidOperationException("HONOR Histen 音效设置读回不一致。");
     }
 
-    private static string InternalMicrophone()
+    // DRA-XX routes pickup modes through the Fortemedia APO RPC interface;
+    // DRB-P routes the same modes through the Realtek Audio Universal Service.
+    private static int MicMode(int? requested = null)
+    {
+        if (FortemediaMicrophone() is string endpoint)
+        {
+            using var microphone = new FortemediaClient(endpoint);
+            return requested is int mode ? microphone.Apply(mode) : microphone.Mode();
+        }
+        using var service = new RealtekAudioClient();
+        string realtek = service.FindMicrophone();
+        return requested is int value ? service.Apply(realtek, value) : service.Mode(realtek);
+    }
+
+    private static string? FortemediaMicrophone()
     {
         using var captures = Registry.LocalMachine.OpenSubKey(CaptureKey);
         if (captures is null) throw new InvalidOperationException("找不到 Windows 录音端点。");
@@ -85,13 +97,7 @@ internal sealed class AudioController
             using var effect = device.OpenSubKey(@"FxProperties\" + ForteEffect);
             return effect is not null;
         }).ToArray();
-        if (candidates.Length != 1) throw new InvalidOperationException("未找到唯一的 Fortemedia 内置麦克风阵列。");
-        return candidates[0];
-    }
-
-    private static int MicMode(int? requested = null)
-    {
-        using var microphone = new FortemediaClient(InternalMicrophone());
-        return requested is int mode ? microphone.Apply(mode) : microphone.Mode();
+        if (candidates.Length > 1) throw new InvalidOperationException("未找到唯一的 Fortemedia 内置麦克风阵列。");
+        return candidates.FirstOrDefault();
     }
 }

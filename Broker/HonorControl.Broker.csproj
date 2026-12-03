@@ -8,10 +8,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>HonorControl.Broker</AssemblyName>
-    <Version>0.14.5</Version>
+    <Version>0.16.7</Version>
   </PropertyGroup>
   <ItemGroup><Compile Include="..\Shared\Protocol.cs" Link="Protocol.cs" /></ItemGroup>
   <ItemGroup><Compile Include="..\Shared\RuntimeIdentity.cs" Link="Services\RuntimeIdentity.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\Shared\PlatformProfile.cs" Link="PlatformProfile.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="..\Shared\MicScene.cs" Link="MicScene.cs" /></ItemGroup>
   <ItemGroup><Compile Include="..\Shared\DiagnosticLog.cs" Link="Services\DiagnosticLog.cs" /></ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\SceneCatalog.cs" Link="SceneCatalog.cs" />

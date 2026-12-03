@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using HonorControl.Shared;
 
 namespace HonorControl;
 
@@ -30,23 +31,23 @@ internal sealed class FortemediaClient : IDisposable
 
     public int Mode()
     {
-        if (Read(6)) return 19;
+        if (Read(6)) return MicScene.Ambient;
         if (!Read(1)) return -1;
-        return Read(0) ? 2 : 3;
+        return Read(0) ? MicScene.Single : MicScene.Group;
     }
 
     public int Apply(int mode)
     {
-        if (mode is not (2 or 3 or 19)) throw new ArgumentException("未知的麦克风拾音模式。");
+        if (!MicScene.IsWritable(mode)) throw new ArgumentException("未知的麦克风拾音模式。");
         if (Mode() == mode) return mode;
         bool[] original = Enumerable.Range(0, 7).Select(Read).ToArray();
         try
         {
-            if (mode == 19) Set(6, true);
+            if (mode == MicScene.Ambient) Set(6, true);
             else
             {
                 Set(6, false);
-                Set(0, mode == 2);
+                Set(0, mode == MicScene.Single);
                 Set(1, true);
             }
             if (Mode() != mode) throw new InvalidOperationException("麦克风拾音模式读回不一致。");

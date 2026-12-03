@@ -72,18 +72,32 @@ internal static class WindowsColor {
     }
     public static void SetProfile(string profile){
         if(String.IsNullOrWhiteSpace(profile)||Path.GetFileName(profile)!=profile)throw new InvalidDataException("Invalid installed profile name.");
-        string installed=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),@"spool\drivers\color",profile);
+        string installed=Path.Combine(ColorDirectory(),profile);
         if(!File.Exists(installed))throw new FileNotFoundException("Install the bundled ICC profiles before applying hardware and ICC together.",installed);
         Identity id=GetIdentity();int hr=ColorProfileSetDisplayDefaultAssociation(1,profile,0,7,id.Adapter,id.Source);
         if(hr<0)Marshal.ThrowExceptionForHR(hr);
         if(!String.Equals(GetProfile(),profile,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("ICC association readback mismatch.");
     }
+    public const string SrgbProfile="HonorsRGB.icc",NativeProfile="HonorNative.icc",P3Profile="HonorP3.icc",BuiltInP3Profile="MagicP3.icc";
+    static string ColorDirectory(){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),@"spool\drivers\color");}
+    public static bool IsInstalled(string profile){return File.Exists(Path.Combine(ColorDirectory(),profile));}
     public static object InstallProfiles(){
-        foreach(string name in new[]{"HonorsRGB.icc","HonorP3.icc","HonorNative.icc"}){
-            string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),@"spool\drivers\color",name);
-            if(File.Exists(target))continue;
-            if(!InstallColorProfileW(null,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name)))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        var installed=new List<string>();var missing=new List<string>();var names=new List<string>();
+        foreach(var mode in Calibration.Modes())if(!names.Contains(mode.Icc))names.Add(mode.Icc);
+        string baseDirectory=AppDomain.CurrentDomain.BaseDirectory;
+        string calibrationDirectory=Calibration.Directory();
+        foreach(string directory in new[]{baseDirectory,calibrationDirectory})
+            foreach(string file in Directory.GetFiles(directory,"*.icc"))
+                if(!names.Contains(Path.GetFileName(file)))names.Add(Path.GetFileName(file));
+        foreach(string name in names){
+            if(IsInstalled(name)){installed.Add(name);continue;}
+            string source=Path.Combine(calibrationDirectory,name);
+            if(!File.Exists(source))source=Path.Combine(baseDirectory,name);
+            if(!File.Exists(source)){missing.Add(name);continue;}
+            if(!InstallColorProfileW(null,source))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            installed.Add(name);
         }
-        return new{Installed=true,Profiles=new[]{"HonorsRGB.icc","HonorP3.icc","HonorNative.icc"}};
+        if(installed.Count==0)throw new InvalidOperationException("No ICC profile was found for this panel. Import the calibration or keep the bundled profile.");
+        return new{Installed=true,Profiles=installed.ToArray(),Missing=missing.ToArray(),BuiltInP3=installed.Contains(BuiltInP3Profile)};
     }
 }

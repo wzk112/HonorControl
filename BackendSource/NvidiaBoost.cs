@@ -3,10 +3,13 @@ using System.IO;
 using System.Text;
 using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
+using HonorControl.Shared;
 
 internal static class NvidiaBoost
 {
-    // NVML public clock-offset API, values in MHz. Only the two DRA-XX OEM presets are exposed.
+    // NVML public clock-offset API, values in MHz. The same two OEM presets are
+    // verified on the RTX 4060 Laptop GPU and on the RTX 5060 Laptop GPU, whose
+    // driver exposes -1000..1000 MHz graphics and -2000..6000 MHz memory offsets.
     [StructLayout(LayoutKind.Sequential)] private struct Offset { public uint Version,Type,Pstate; public int Value,Min,Max; }
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int Init();
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int Handle(uint index,out IntPtr device);
@@ -42,7 +45,8 @@ internal static class NvidiaBoost
                 Check(((Init)Get("nvmlInit_v2",typeof(Init)))(),"initialize");initialized=true;
                 Check(((Handle)Get("nvmlDeviceGetHandleByIndex_v2",typeof(Handle)))(0,out device),"select GPU");
                 var name=new StringBuilder(128);Check(((StringQuery)Get("nvmlDeviceGetName",typeof(StringQuery)))(device,name,128),"read GPU name");Name=name.ToString();
-                if(Name!="NVIDIA GeForce RTX 4060 Laptop GPU")throw new NotSupportedException("Clock presets are verified for the installed RTX 4060 Laptop GPU only.");
+                var platform=PlatformProfile.Read();
+                if(!platform.GpuClockOffsets()||Name!=platform.Profile.GpuName)throw new NotSupportedException("Clock presets are not enabled for this GPU configuration.");
                 var uuid=new StringBuilder(128);Check(((StringQuery)Get("nvmlDeviceGetUUID",typeof(StringQuery)))(device,uuid,128),"read GPU identity");Uuid=uuid.ToString();
                 Check(((Temperature)Get("nvmlDeviceGetTemperature",typeof(Temperature)))(device,0,out Celsius),"read GPU temperature");
                 read=(Clock)Get("nvmlDeviceGetClockOffsets",typeof(Clock));
